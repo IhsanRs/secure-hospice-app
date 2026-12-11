@@ -25,6 +25,7 @@ fun PatientListScreen(
     repo: PatientRepository,
     onAdd: () -> Unit,
     onOpen: (Patient) -> Unit,
+    onAppointments: () -> Unit,
     onStaff: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -35,8 +36,9 @@ fun PatientListScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Patients (${role?.name ?: ""})") },
+                title = { Text("Patients") },
                 actions = {
+                    TextButton(onClick = onAppointments) { Text("Visits") }
                     if (role != null && Permissions.canManageStaff(role)) {
                         TextButton(onClick = onStaff) { Text("Staff") }
                     }
@@ -51,6 +53,8 @@ fun PatientListScreen(
         }
     ) { padding ->
         Column(Modifier.padding(padding).padding(16.dp)) {
+            Text("Logged in as ${Session.currentStaff?.fullName ?: ""} (${role?.name ?: ""})")
+            Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it.take(50) },
@@ -74,7 +78,6 @@ fun PatientListScreen(
         }
     }
 }
-
 @Composable
 private fun Field(label: String, value: String, error: String?, enabled: Boolean, onChange: (String) -> Unit) {
     OutlinedTextField(

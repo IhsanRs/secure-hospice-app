@@ -49,7 +49,7 @@ class AuthRepository(private val dao: StaffDao) {
         return createStaff(username, fullName, role, password)
     }
 
-    // DEMO ONLY: synthetic accounts so each role can be tested
+
     suspend fun seedDemoStaffIfEmpty() {
         if (dao.count() > 0) return
         createStaff("admin", "Test Admin", Role.ADMIN, "Admin#12345".toCharArray())

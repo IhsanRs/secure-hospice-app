@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun LoginScreen(auth: AuthRepository, onLoggedIn: () -> Unit) {
+fun LoginScreen(auth: AuthRepository, notice: String? = null, onLoggedIn: () -> Unit) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -28,6 +28,10 @@ fun LoginScreen(auth: AuthRepository, onLoggedIn: () -> Unit) {
         verticalArrangement = Arrangement.Center
     ) {
         Text("Hospice Staff Login", style = MaterialTheme.typography.headlineMedium)
+        notice?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, color = MaterialTheme.colorScheme.error)
+        }
         Spacer(Modifier.height(16.dp))
         OutlinedTextField(
             value = username,
