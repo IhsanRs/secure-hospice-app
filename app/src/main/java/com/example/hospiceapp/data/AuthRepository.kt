@@ -1,5 +1,7 @@
 package com.example.hospiceapp.data
 
+import com.example.hospiceapp.security.Session
+
 sealed class LoginResult {
     data class Success(val staff: Staff) : LoginResult()
     data object InvalidCredentials : LoginResult()
@@ -42,7 +44,12 @@ class AuthRepository(private val dao: StaffDao) {
         )
     }
 
-    // DEMO ONLY: synthetic accounts so you can test each role.
+    suspend fun createStaffAsAdmin(username: String, fullName: String, role: Role, password: CharArray): Long {
+        if (Session.role != Role.ADMIN) throw SecurityException("Admin only")
+        return createStaff(username, fullName, role, password)
+    }
+
+    // DEMO ONLY: synthetic accounts so each role can be tested
     suspend fun seedDemoStaffIfEmpty() {
         if (dao.count() > 0) return
         createStaff("admin", "Test Admin", Role.ADMIN, "Admin#12345".toCharArray())
