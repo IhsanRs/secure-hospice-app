@@ -55,3 +55,24 @@ data class Appointment(
     val createdByStaffId: Long,
     val createdAt: Long = System.currentTimeMillis()
 )
+
+enum class RecordType { SYMPTOM, OBSERVATION, NOTE, CARE_PLAN }
+
+@Entity(
+    tableName = "care_records",
+    foreignKeys = [
+        ForeignKey(entity = Patient::class, parentColumns = ["id"], childColumns = ["patientId"]),
+        ForeignKey(entity = Staff::class, parentColumns = ["id"], childColumns = ["authorStaffId"])
+    ],
+    indices = [Index("patientId"), Index("authorStaffId")]
+)
+data class CareRecord(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val patientId: Long,
+    val authorStaffId: Long,
+    val type: String,
+    val contentEncrypted: String,   // AES-GCM ciphertext, never plain text
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
+    val updatedByStaffId: Long = 0
+)

@@ -6,14 +6,15 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [Staff::class, Patient::class, Appointment::class],
-    version = 2,
+    entities = [Staff::class, Patient::class, Appointment::class, CareRecord::class],
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun staffDao(): StaffDao
     abstract fun patientDao(): PatientDao
     abstract fun appointmentDao(): AppointmentDao
+    abstract fun careRecordDao(): CareRecordDao
 
     companion object {
         @Volatile private var INSTANCE: AppDatabase? = null
@@ -23,7 +24,6 @@ abstract class AppDatabase : RoomDatabase() {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext, AppDatabase::class.java, "hospice.db"
                 )
-
                     .fallbackToDestructiveMigration()
                     .build().also { INSTANCE = it }
             }

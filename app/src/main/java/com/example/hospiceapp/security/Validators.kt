@@ -49,4 +49,7 @@ object Validators {
     } catch (e: Exception) {
         null
     }
+
+    fun careText(v: String): String? =
+        if (v.trim().length in 1..500) null else "Required, maximum 500 characters"
 }

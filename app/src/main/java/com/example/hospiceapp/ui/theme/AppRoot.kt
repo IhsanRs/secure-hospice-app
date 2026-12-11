@@ -3,6 +3,7 @@ package com.example.hospiceapp.ui
 import androidx.compose.runtime.*
 import com.example.hospiceapp.data.AppointmentRepository
 import com.example.hospiceapp.data.AuthRepository
+import com.example.hospiceapp.data.CareRecordRepository
 import com.example.hospiceapp.data.Patient
 import com.example.hospiceapp.data.PatientRepository
 import com.example.hospiceapp.data.StaffDao
@@ -16,6 +17,7 @@ sealed interface Screen {
     data object Appointments : Screen
     data object AppointmentForm : Screen
     data class PatientForm(val patient: Patient?) : Screen
+    data class CareRecords(val patient: Patient) : Screen
 }
 
 @Composable
@@ -23,14 +25,15 @@ fun AppRoot(
     auth: AuthRepository,
     patients: PatientRepository,
     appointments: AppointmentRepository,
-    staffDao: StaffDao
+    careRecords: CareRecordRepository,
+    staffDao: StaffDao,
+    backup: (suspend (Long) -> String)? = null
 ) {
     var screen by remember {
         mutableStateOf<Screen>(if (Session.currentStaff != null) Screen.Patients else Screen.Login)
     }
     var notice by remember { mutableStateOf<String?>(null) }
 
-    // Automatic logout after inactivity
     LaunchedEffect(Unit) {
         while (true) {
             delay(5_000)
@@ -51,6 +54,7 @@ fun AppRoot(
             repo = patients,
             onAdd = { screen = Screen.PatientForm(null) },
             onOpen = { screen = Screen.PatientForm(it) },
+            onCare = { screen = Screen.CareRecords(it) },
             onAppointments = { screen = Screen.Appointments },
             onStaff = { screen = Screen.StaffAdmin },
             onLogout = { Session.end(); notice = null; screen = Screen.Login }
@@ -67,5 +71,6 @@ fun AppRoot(
             staffDao = staffDao
         ) { screen = Screen.Appointments }
         is Screen.PatientForm -> PatientFormScreen(patients, s.patient) { screen = Screen.Patients }
+        is Screen.CareRecords -> CareRecordsScreen(careRecords, s.patient, backup) { screen = Screen.Patients }
     }
 }

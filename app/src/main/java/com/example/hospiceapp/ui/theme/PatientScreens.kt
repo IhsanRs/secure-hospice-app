@@ -25,6 +25,7 @@ fun PatientListScreen(
     repo: PatientRepository,
     onAdd: () -> Unit,
     onOpen: (Patient) -> Unit,
+    onCare: (Patient) -> Unit,
     onAppointments: () -> Unit,
     onStaff: () -> Unit,
     onLogout: () -> Unit
@@ -71,6 +72,9 @@ fun PatientListScreen(
                         Column(Modifier.padding(12.dp)) {
                             Text("${p.lastName}, ${p.firstName}", style = MaterialTheme.typography.titleMedium)
                             Text("DOB ${p.dateOfBirth} | ${p.careTeam}")
+                            if (role != null && Permissions.canViewCareRecords(role)) {
+                                TextButton(onClick = { onCare(p) }) { Text("Care records") }
+                            }
                         }
                     }
                 }

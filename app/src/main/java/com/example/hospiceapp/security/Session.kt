@@ -2,6 +2,7 @@ package com.example.hospiceapp.security
 
 import com.example.hospiceapp.data.Role
 import com.example.hospiceapp.data.Staff
+import com.example.hospiceapp.data.RecordType
 
 object Session {
     const val TIMEOUT_MS = 5 * 60 * 1000L
@@ -36,4 +37,17 @@ object Permissions {
         role == Role.DOCTOR || role == Role.NURSE || role == Role.RECEPTIONIST
     fun canManageAppointments(role: Role) =
         role == Role.DOCTOR || role == Role.NURSE || role == Role.RECEPTIONIST
+
+    fun canViewCareRecords(role: Role) =
+        role == Role.DOCTOR || role == Role.NURSE || role == Role.HCA
+
+    // Doctors can write every type; nurses cannot write care plans
+    fun canWriteCareRecord(role: Role, type: String): Boolean = when (role) {
+        Role.DOCTOR -> true
+        Role.NURSE -> type != RecordType.CARE_PLAN.name
+        else -> false
+    }
+
+    fun allowedRecordTypes(role: Role): List<RecordType> =
+        RecordType.values().filter { canWriteCareRecord(role, it.name) }
 }

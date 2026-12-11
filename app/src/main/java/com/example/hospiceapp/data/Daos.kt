@@ -94,3 +94,47 @@ interface AppointmentDao {
     )
     fun observeAll(): Flow<List<AppointmentView>>
 }
+
+data class CareRecordRow(
+    val id: Long,
+    val patientId: Long,
+    val type: String,
+    val contentEncrypted: String,
+    val authorName: String,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+data class EncryptedExport(
+    val id: Long,
+    val patientId: Long,
+    val type: String,
+    val contentEncrypted: String
+)
+
+@Dao
+interface CareRecordDao {
+    @Insert
+    suspend fun insert(record: CareRecord): Long
+
+    @Query("SELECT type FROM care_records WHERE id = :id")
+    suspend fun getType(id: Long): String?
+
+    @Query(
+        "UPDATE care_records SET contentEncrypted = :content, updatedAt = :updatedAt, " +
+                "updatedByStaffId = :staffId WHERE id = :id"
+    )
+    suspend fun updateContent(id: Long, content: String, updatedAt: Long, staffId: Long)
+
+    @Query(
+        "SELECT r.id AS id, r.patientId AS patientId, r.type AS type, " +
+                "r.contentEncrypted AS contentEncrypted, s.fullName AS authorName, " +
+                "r.createdAt AS createdAt, r.updatedAt AS updatedAt " +
+                "FROM care_records r JOIN staff s ON s.id = r.authorStaffId " +
+                "WHERE r.patientId = :patientId ORDER BY r.createdAt DESC"
+    )
+    fun observeForPatient(patientId: Long): Flow<List<CareRecordRow>>
+
+    @Query("SELECT id, patientId, type, contentEncrypted FROM care_records WHERE patientId = :patientId")
+    suspend fun exportForPatient(patientId: Long): List<EncryptedExport>
+}
