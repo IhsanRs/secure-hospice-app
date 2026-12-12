@@ -17,6 +17,7 @@ import com.example.hospiceapp.security.Session
 import com.example.hospiceapp.ui.AppRoot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import com.example.hospiceapp.cloud.CloudBackup
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,7 +33,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
-                    AppRoot(auth, patients, appointments, careRecords, db.staffDao())
+                    AppRoot(
+                        auth, patients, appointments, careRecords, db.staffDao(),
+                        backup = { patientId -> CloudBackup.backupPatient(careRecords, patientId) }
+                    )
                 }
             }
         }
