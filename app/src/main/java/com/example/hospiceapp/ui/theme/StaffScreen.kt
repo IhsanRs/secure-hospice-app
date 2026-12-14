@@ -7,6 +7,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -21,7 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun StaffScreen(auth: AuthRepository, dao: StaffDao, onBack: () -> Unit) {
+fun StaffScreen(auth: AuthRepository, dao: StaffDao, onAudit: () -> Unit, onBack: () -> Unit) {
     val role = Session.role
     if (role == null || !Permissions.canManageStaff(role)) {
         Column(Modifier.padding(24.dp)) {
@@ -29,13 +30,13 @@ fun StaffScreen(auth: AuthRepository, dao: StaffDao, onBack: () -> Unit) {
             Button(onClick = onBack) { Text("Back") }
         }
     } else {
-        StaffContent(auth, dao, onBack)
+        StaffContent(auth, dao, onAudit, onBack)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StaffContent(auth: AuthRepository, dao: StaffDao, onBack: () -> Unit) {
+private fun StaffContent(auth: AuthRepository, dao: StaffDao, onAudit: () -> Unit, onBack: () -> Unit) {
     val staff by remember { dao.observeAll() }.collectAsState(initial = emptyList())
     var username by remember { mutableStateOf("") }
     var fullName by remember { mutableStateOf("") }
@@ -47,7 +48,28 @@ private fun StaffContent(auth: AuthRepository, dao: StaffDao, onBack: () -> Unit
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("Staff accounts", style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(8.dp))
-        staff.forEach { Text("${it.fullName} (${it.username}) - ${it.role}") }
+
+        staff.forEach { s ->
+            val locked = s.failedAttempts >= AuthRepository.MAX_ATTEMPTS
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "${s.fullName} (${s.username}) - ${s.role}" + if (locked) " [LOCKED]" else "",
+                    Modifier.weight(1f)
+                )
+                if (locked) {
+                    TextButton(onClick = {
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) { auth.unlockStaff(s.id) }
+                                message = "Account unlocked"
+                            } catch (e: SecurityException) {
+                                message = "Not permitted"
+                            }
+                        }
+                    }) { Text("Unlock") }
+                }
+            }
+        }
 
         Spacer(Modifier.height(16.dp))
         Text("Add staff member", style = MaterialTheme.typography.titleMedium)
@@ -76,6 +98,7 @@ private fun StaffContent(auth: AuthRepository, dao: StaffDao, onBack: () -> Unit
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onBack) { Text("Back") }
+            OutlinedButton(onClick = onAudit) { Text("Audit log") }
             Button(onClick = {
                 scope.launch {
                     message = try {

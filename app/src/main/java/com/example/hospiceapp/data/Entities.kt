@@ -76,3 +76,14 @@ data class CareRecord(
     val updatedAt: Long = System.currentTimeMillis(),
     val updatedByStaffId: Long = 0
 )
+
+@Entity(tableName = "audit_log", indices = [Index("timestamp")])
+data class AuditLog(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val timestamp: Long = System.currentTimeMillis(),
+    val staffId: Long,
+    val username: String,
+    val action: String,
+    val targetType: String = "",
+    val targetId: Long = 0
+)

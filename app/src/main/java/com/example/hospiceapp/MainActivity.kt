@@ -8,8 +8,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
+import com.example.hospiceapp.cloud.CloudBackup
 import com.example.hospiceapp.data.AppDatabase
 import com.example.hospiceapp.data.AppointmentRepository
+import com.example.hospiceapp.data.Audit
 import com.example.hospiceapp.data.AuthRepository
 import com.example.hospiceapp.data.CareRecordRepository
 import com.example.hospiceapp.data.PatientRepository
@@ -17,12 +19,13 @@ import com.example.hospiceapp.security.Session
 import com.example.hospiceapp.ui.AppRoot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import com.example.hospiceapp.cloud.CloudBackup
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val db = AppDatabase.get(applicationContext)
+        Audit.init(db.auditDao())
+
         val auth = AuthRepository(db.staffDao())
         val patients = PatientRepository(db.patientDao())
         val appointments = AppointmentRepository(db.appointmentDao())

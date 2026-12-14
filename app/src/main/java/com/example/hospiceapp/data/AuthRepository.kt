@@ -15,15 +15,24 @@ class AuthRepository(private val dao: StaffDao) {
 
     suspend fun login(username: String, password: CharArray): LoginResult {
         val staff = dao.findByUsername(username.trim()) ?: return LoginResult.InvalidCredentials
-        if (!staff.isActive) return LoginResult.Inactive
-        if (staff.failedAttempts >= MAX_ATTEMPTS) return LoginResult.Locked
+
+        if (!staff.isActive) {
+            Audit.log("LOGIN_BLOCKED_INACTIVE", "STAFF", staff.id, staff.id, staff.username)
+            return LoginResult.Inactive
+        }
+        if (staff.failedAttempts >= MAX_ATTEMPTS) {
+            Audit.log("LOGIN_BLOCKED_LOCKED", "STAFF", staff.id, staff.id, staff.username)
+            return LoginResult.Locked
+        }
 
         return if (PasswordHasher.matches(password, staff.salt, staff.passwordHash)) {
             val updated = staff.copy(failedAttempts = 0, lastLoginAt = System.currentTimeMillis())
             dao.update(updated)
+            Audit.log("LOGIN_SUCCESS", "STAFF", staff.id, staff.id, staff.username)
             LoginResult.Success(updated)
         } else {
             dao.update(staff.copy(failedAttempts = staff.failedAttempts + 1))
+            Audit.log("LOGIN_FAILED", "STAFF", staff.id, staff.id, staff.username)
             LoginResult.InvalidCredentials
         }
     }
@@ -46,10 +55,18 @@ class AuthRepository(private val dao: StaffDao) {
 
     suspend fun createStaffAsAdmin(username: String, fullName: String, role: Role, password: CharArray): Long {
         if (Session.role != Role.ADMIN) throw SecurityException("Admin only")
-        return createStaff(username, fullName, role, password)
+        val id = createStaff(username, fullName, role, password)
+        Audit.log("STAFF_CREATED", "STAFF", id)
+        return id
     }
 
+    suspend fun unlockStaff(id: Long) {
+        if (Session.role != Role.ADMIN) throw SecurityException("Admin only")
+        dao.resetFailedAttempts(id)
+        Audit.log("STAFF_UNLOCKED", "STAFF", id)
+    }
 
+    // DEMO ONLY: synthetic accounts so each role can be tested
     suspend fun seedDemoStaffIfEmpty() {
         if (dao.count() > 0) return
         createStaff("admin", "Test Admin", Role.ADMIN, "Admin#12345".toCharArray())

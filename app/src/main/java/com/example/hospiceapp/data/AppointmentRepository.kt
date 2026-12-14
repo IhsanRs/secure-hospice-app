@@ -32,7 +32,8 @@ class AppointmentRepository(private val dao: AppointmentDao) {
         if (clashes > 0) return BookingResult.Clash
 
         val creator = Session.currentStaff?.id ?: throw SecurityException("Not logged in")
-        dao.insert(appointment.copy(id = 0, createdByStaffId = creator))
+        val newId = dao.insert(appointment.copy(id = 0, createdByStaffId = creator))
+        Audit.log("APPOINTMENT_BOOKED", "APPOINTMENT", newId)
         return BookingResult.Saved
     }
 
@@ -40,6 +41,7 @@ class AppointmentRepository(private val dao: AppointmentDao) {
         val role = requireLoggedIn()
         if (!Permissions.canManageAppointments(role)) throw SecurityException("Not permitted")
         dao.cancel(id)
+        Audit.log("APPOINTMENT_CANCELLED", "APPOINTMENT", id)
     }
 
     private fun requireLoggedIn(): Role = Session.role ?: throw SecurityException("Not logged in")

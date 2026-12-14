@@ -14,6 +14,7 @@ sealed interface Screen {
     data object Login : Screen
     data object Patients : Screen
     data object StaffAdmin : Screen
+    data object Audit : Screen
     data object Appointments : Screen
     data object AppointmentForm : Screen
     data class PatientForm(val patient: Patient?) : Screen
@@ -59,7 +60,12 @@ fun AppRoot(
             onStaff = { screen = Screen.StaffAdmin },
             onLogout = { Session.end(); notice = null; screen = Screen.Login }
         )
-        Screen.StaffAdmin -> StaffScreen(auth, staffDao) { screen = Screen.Patients }
+        Screen.StaffAdmin -> StaffScreen(
+            auth = auth,
+            dao = staffDao,
+            onAudit = { screen = Screen.Audit }
+        ) { screen = Screen.Patients }
+        Screen.Audit -> AuditScreen { screen = Screen.StaffAdmin }
         Screen.Appointments -> AppointmentListScreen(
             repo = appointments,
             onAdd = { screen = Screen.AppointmentForm },

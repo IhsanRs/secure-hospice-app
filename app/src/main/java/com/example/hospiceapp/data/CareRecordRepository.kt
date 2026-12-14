@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 
 data class CareRecordItem(
     val id: Long,
@@ -23,6 +24,7 @@ class CareRecordRepository(private val dao: CareRecordDao) {
         val role = requireLoggedIn()
         if (!Permissions.canViewCareRecords(role)) throw SecurityException("Not permitted")
         return dao.observeForPatient(patientId)
+            .onStart { Audit.log("CARE_RECORDS_VIEWED", "PATIENT", patientId) }
             .map { rows -> rows.map { it.toItem() } }
             .flowOn(Dispatchers.Default)
     }
@@ -31,7 +33,7 @@ class CareRecordRepository(private val dao: CareRecordDao) {
         val role = requireLoggedIn()
         if (!Permissions.canWriteCareRecord(role, type.name)) throw SecurityException("Not permitted")
         val staffId = Session.currentStaff?.id ?: throw SecurityException("Not logged in")
-        dao.insert(
+        val id = dao.insert(
             CareRecord(
                 patientId = patientId,
                 authorStaffId = staffId,
@@ -39,21 +41,22 @@ class CareRecordRepository(private val dao: CareRecordDao) {
                 contentEncrypted = CryptoManager.encrypt(content.trim())
             )
         )
+        Audit.log("CARE_RECORD_ADDED", "CARE_RECORD", id)
     }
 
     suspend fun update(id: Long, content: String) {
         val role = requireLoggedIn()
-        // The record type is read from the database, not trusted from the screen
         val type = dao.getType(id) ?: throw IllegalArgumentException("Record not found")
         if (!Permissions.canWriteCareRecord(role, type)) throw SecurityException("Not permitted")
         val staffId = Session.currentStaff?.id ?: throw SecurityException("Not logged in")
         dao.updateContent(id, CryptoManager.encrypt(content.trim()), System.currentTimeMillis(), staffId)
+        Audit.log("CARE_RECORD_EDITED", "CARE_RECORD", id)
     }
 
-    // Ciphertext only, used for the cloud backup
     suspend fun encryptedSnapshot(patientId: Long): List<EncryptedExport> {
         val role = requireLoggedIn()
         if (!Permissions.canViewCareRecords(role)) throw SecurityException("Not permitted")
+        Audit.log("CARE_RECORDS_BACKED_UP", "PATIENT", patientId)
         return dao.exportForPatient(patientId)
     }
 

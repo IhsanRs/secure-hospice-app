@@ -6,8 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [Staff::class, Patient::class, Appointment::class, CareRecord::class],
-    version = 3,
+    entities = [Staff::class, Patient::class, Appointment::class, CareRecord::class, AuditLog::class],
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -15,6 +15,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun patientDao(): PatientDao
     abstract fun appointmentDao(): AppointmentDao
     abstract fun careRecordDao(): CareRecordDao
+    abstract fun auditDao(): AuditDao
 
     companion object {
         @Volatile private var INSTANCE: AppDatabase? = null

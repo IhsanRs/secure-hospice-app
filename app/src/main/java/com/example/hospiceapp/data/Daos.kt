@@ -23,6 +23,9 @@ interface StaffDao {
 
     @Query("SELECT * FROM staff ORDER BY fullName")
     fun observeAll(): Flow<List<Staff>>
+
+    @Query("UPDATE staff SET failedAttempts = 0 WHERE id = :id")
+    suspend fun resetFailedAttempts(id: Long)
 }
 
 @Dao
@@ -137,4 +140,13 @@ interface CareRecordDao {
 
     @Query("SELECT id, patientId, type, contentEncrypted FROM care_records WHERE patientId = :patientId")
     suspend fun exportForPatient(patientId: Long): List<EncryptedExport>
+}
+
+@Dao
+interface AuditDao {
+    @Insert
+    suspend fun insert(entry: AuditLog)
+
+    @Query("SELECT * FROM audit_log ORDER BY timestamp DESC LIMIT 200")
+    fun observeRecent(): Flow<List<AuditLog>>
 }
